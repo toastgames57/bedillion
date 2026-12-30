@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#4fb4f5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Krillion: BedWars Dive</title>
+<meta name="claude:search" content="An unofficial fan trivia game in the style of Krillion, themed on Roblox BedWars. Name kits, items or enchants across 7 prompts; rarer answers score more and mine deeper. Blocky floating-island visuals with bed-defense block layers.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#040812}
+body{font-family:ui-rounded,"SF Pro Rounded",Nunito,"Segoe UI",Roboto,system-ui,sans-serif;color:#eaf4ff}
+#bg{position:fixed;inset:0;background:linear-gradient(#15577f,#0a2a4d 45%,#07152e)}
+#bg i{position:absolute;inset:0;background:linear-gradient(#0a1838,#0c0a2b 50%,#05030f);opacity:0;transition:opacity 1.2s ease}
+#bg b{position:absolute;bottom:-20px;width:8px;height:8px;border-radius:50%;border:1px solid #bfe6ff44;animation:rise linear infinite}
+@keyframes rise{to{transform:translateY(-110vh)}}
+#app{position:fixed;left:0;right:0;top:0;height:100%;max-width:520px;margin:0 auto}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 10px)}
+.screen.on{display:flex;animation:in .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes in{from{opacity:0;transform:translateY(18px)}}
+.scroll{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation;transition:transform .12s,filter .15s}
+button:hover{filter:brightness(1.08)}button:active{transform:scale(.95)}
+.big{width:100%;min-height:56px;border-radius:18px;background:linear-gradient(180deg,#ff6b7d,#e8364f);box-shadow:0 5px 0 #9d1c33,0 10px 24px #0006;font-size:19px;font-weight:900;letter-spacing:.5px;flex:none}
+.ghost{width:100%;min-height:48px;border-radius:16px;background:#ffffff14;border:1px solid #ffffff22;font-weight:800;flex:none}
+/* start */
+#start{text-align:center;gap:14px}
+#start .in{margin:auto 0;display:flex;flex-direction:column;gap:14px;align-items:center;width:100%}
+.logo{font-size:clamp(40px,13vw,58px);font-weight:900;letter-spacing:2px;line-height:1;text-shadow:0 5px 0 #0005}
+.sub{font-weight:900;letter-spacing:6px;color:#ff7587;font-size:14px}
+.lede{color:#b9d4ea;line-height:1.45;max-width:320px}
+.tiers{width:100%;display:grid;gap:5px}
+.tiers div{display:flex;align-items:center;gap:10px;background:#0004;border-radius:12px;padding:7px 12px;font-size:14px;font-weight:800;text-align:left}
+.tiers em{font-style:normal;color:#8ea9c4;font-weight:600;margin-left:auto;font-size:12px}
+.tiers strong{width:34px;text-align:right}
+.opts{display:flex;gap:8px;width:100%}.opts button{font-size:14px}
+.fine{font-size:11px;color:#7f98b3}
+.swim{animation:swim 3s ease-in-out infinite}@keyframes swim{50%{transform:translateY(-8px) rotate(-5deg)}}
+/* play */
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}
+header .brand{font-weight:900;letter-spacing:1px;font-size:17px}header .brand span{display:block;font-size:9px;letter-spacing:4px;color:#ff7587}
+.stat{background:#0005;border-radius:14px;padding:5px 12px;text-align:right;min-width:78px}
+.stat b{display:block;font-size:20px;font-variant-numeric:tabular-nums;line-height:1.1}.stat small{color:#8ea9c4;font-size:10px;font-weight:800;letter-spacing:1px}
+.stats{display:flex;gap:6px}
+#card{flex:none;margin-top:10px;background:linear-gradient(180deg,#ffffff1c,#ffffff0c);border:1px solid #ffffff24;border-radius:20px;padding:12px 14px 14px;text-align:center;box-shadow:0 10px 30px #0005}
+#meta{display:flex;justify-content:space-between;font-size:11px;font-weight:900;letter-spacing:1.5px;color:#8fc4e8}
+#qtext{font-size:clamp(19px,5.6vw,25px);font-weight:900;line-height:1.2;margin-top:8px;min-height:2.4em;display:flex;align-items:center;justify-content:center;transition:opacity .22s,transform .22s}
+#qtext.out{opacity:0;transform:translateX(-30px)}#qtext.pre{opacity:0;transform:translateX(30px);transition:none}
+#timer{height:5px;border-radius:9px;background:#0006;margin-top:10px;overflow:hidden}
+#timer i{display:block;height:100%;background:linear-gradient(90deg,#4fd1a5,#7fe3ff);transform-origin:left}
+#timer.low i{background:#ff5f6d}
+form{display:flex;gap:8px;margin-top:10px;flex:none}
+#answer{flex:1;min-width:0;height:54px;border-radius:16px;border:2px solid #ffffff30;background:#f7fbff;color:#0b1b30;font:800 18px inherit;font-family:inherit;padding:0 14px;outline:0;transition:border-color .2s,box-shadow .2s}
+#answer:focus{border-color:#5bc8ff;box-shadow:0 0 0 4px #5bc8ff33}
+#answer.bad{animation:shake .4s;border-color:#ff5f6d}
+@keyframes shake{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
+#go{width:92px;min-height:54px;flex:none;font-size:17px}
+#msgrow{display:flex;align-items:center;gap:8px;flex:none;min-height:40px;font-size:13px;font-weight:700}
+#msg{flex:1;line-height:1.3;color:#b9d4ea}#msg.bad{color:#ff9aa5}#msg.good{color:#7ff0c3}
+#msg a{color:#8fd8ff;display:inline-block;padding:4px 0}
+#msg button{background:#ffc94a;color:#2a1c00;border-radius:9px;padding:5px 10px;font-weight:900;margin-left:8px}
+#pass{background:none;color:#8ea9c4;font-weight:800;padding:10px 6px;font-size:13px}
+#play{overflow:hidden}
+#play>header,#play>#pips,#play>#card,#play>form,#play>#msgrow{position:relative;z-index:2}
+#card,form,#msgrow{transition:opacity .35s,transform .45s cubic-bezier(.4,0,.2,1)}
+.diving #card,.diving form,.diving #msgrow{opacity:0;transform:translateY(-70px);pointer-events:none}
+#pips{display:flex;gap:5px;margin-top:9px;flex:none}
+#pips i{flex:1;height:10px;border-radius:4px;background:#ffffff1c;transition:background .3s}
+#pips i.cur{box-shadow:inset 0 0 0 1.5px #7fd3ff}
+#pips i.done{background:var(--c);animation:pip .45s cubic-bezier(.3,1.8,.5,1)}@keyframes pip{from{transform:scaleY(2.4)}}
+#ocean{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+.diving #ocean{pointer-events:auto}
+#world{position:absolute;inset:0;-webkit-mask-image:linear-gradient(transparent 76px,#000 130px);mask-image:linear-gradient(transparent 76px,#000 130px)}
+#diver{position:absolute;left:0;top:0;width:76px;height:50px;will-change:transform}
+#diver svg{width:100%;height:100%;display:block}
+#diver.idle svg{animation:swim 3s ease-in-out infinite}
+#diver.sink svg{animation:kick .45s ease-in-out infinite alternate}@keyframes kick{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+#chip{position:absolute;left:0;top:0;max-width:74%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:900;font-size:21px;background:#f7fbff;color:#0b1b30;border-radius:14px;padding:9px 18px;box-shadow:0 0 0 3px var(--c,#fff0),0 10px 30px #0008;opacity:0;transition:box-shadow .25s;will-change:transform}
+.tline{position:absolute;left:0;right:0;top:0;height:0;border-top:2px dashed var(--c);opacity:.3;transition:opacity .2s;will-change:transform}
+.tline span{position:absolute;right:12px;top:5px;text-align:right;font-weight:900;font-size:13px;color:var(--c)}
+.tline span small{display:block;font-size:10px;color:#9bb8d4}
+.tline.lit{opacity:1;filter:drop-shadow(0 0 6px var(--c))}
+.tline.zero{--c:#bfe6ff}
+.life{position:absolute;left:0;top:0;opacity:.28;will-change:transform}
+.life.bub{border:1.5px solid #cfeeff;border-radius:50%}
+.life.fish{width:30px;height:13px;border-radius:50%;background:#7fc6e8}
+.life.fish:after{content:"";position:absolute;right:-9px;top:0;border:6.5px solid transparent;border-right:10px solid #7fc6e8;border-left:0}
+#catch{position:absolute;z-index:3;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom) + 14px);background:#06122bee;border:2px solid var(--c);border-radius:22px;padding:14px 16px 16px;text-align:center;box-shadow:0 14px 40px #000a;display:none}
+#catch.on{display:block;animation:in .4s cubic-bezier(.2,1.2,.4,1)}
+#catch .t{font-size:24px;font-weight:900;color:var(--c)}
+#catch .f{font-size:12px;font-weight:800;color:#9bb8d4;letter-spacing:1.5px;text-transform:uppercase}
+#catch .p{font-size:52px;font-weight:900;line-height:1.15;color:var(--c)}
+#catch .d{font-weight:800;font-size:14px;margin-bottom:12px}
+/* results */
+#end{gap:10px}
+#endscroll{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+#endscroll>*{flex:none;animation:in .5s both cubic-bezier(.2,.8,.2,1)}
+.hero{text-align:center;padding:6px 0}.hero b{display:block;font-size:76px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.hero .v{font-size:22px;font-weight:900}.hero small{color:#9bb8d4;font-weight:700}
+.best{border-radius:16px;padding:10px 14px;background:#ffc94a1f;border:1.5px solid #ffc94a88;font-weight:900}
+.best small{display:block;font-size:10px;letter-spacing:2px;color:#ffc94a}
+.row{background:#0006;border-radius:16px;padding:10px 12px;border-left:5px solid var(--c)}
+.row .q{font-size:12px;color:#9bb8d4;font-weight:700}
+.row .l{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:900;font-size:17px;margin-top:2px}
+.row .l span:last-child{color:var(--c);font-size:22px}
+.row .t{font-size:11px;color:var(--c);font-weight:800}
+details{margin-top:4px;font-size:12px;color:#b9d4ea}summary{cursor:pointer;font-weight:800;color:#8fd8ff;padding:5px 0}
+details p{line-height:1.6}details p b{margin-right:4px}
+.row2{display:flex;gap:8px;flex:none}.row2 .ghost,.opts .ghost{flex:1 1 0;width:auto;min-width:0}
+@media (max-height:520px){#card{padding:7px 12px 9px;margin-top:6px}#qtext{font-size:17px;margin-top:3px;min-height:2.3em}#answer,#go{height:46px;min-height:46px}form{margin-top:6px}header .brand{font-size:14px}.stat b{font-size:16px}.stat{padding:2px 10px}.screen{padding-top:6px;padding-bottom:4px}#msgrow{min-height:32px;font-size:12px}#catch .p{font-size:36px}}
+@media (prefers-reduced-motion:reduce){#bg b,.swim{animation:none}}
+
+/* ===== BedWars block theme ===== */
+html,body{background:#120a24}
+#bg{background:linear-gradient(#4fb4f5,#9bdcff 55%,#d9f2ff)}
+#bg i{background:linear-gradient(#171038,#2b0f4d 55%,#07040f)}
+#bg svg{position:absolute;width:100%;height:100%;left:0;top:0}
+body{color:#fff}
+.logo,.sub,#qtext,.hero b,.hero .v,header .brand,#catch .t,#catch .p{text-shadow:0 2px 0 #0009,0 0 8px #0005}
+.sub{color:#ffd23f}header .brand span{color:#ffd23f}
+.big{border-radius:8px;background:linear-gradient(#6fe04a 0 50%,#4cc22e 50%);border:3px solid #14330b;box-shadow:inset 0 3px 0 #ffffff66,0 5px 0 #14330b;text-shadow:0 2px 0 #14330b}
+.ghost{border-radius:8px;background:#141a2ed9;border:3px solid #0a0d18;box-shadow:inset 0 2px 0 #ffffff26}
+.lede{color:#fff;font-weight:700;background:#141a2ecc;border-radius:8px;padding:8px 12px}
+.tiers div{border-radius:6px;background:#141a2ee0;border:2px solid #0a0d18}.tiers em{color:#b8c2dc}
+.fine{color:#fff;background:#141a2ea8;border-radius:6px;padding:3px 8px}.fine:empty{display:none}
+.stat{border-radius:6px;background:#141a2ee6;border:2px solid #0a0d18}.stat small{color:#b8c2dc}
+header .brand{background:#141a2ee6;border:2px solid #0a0d18;border-radius:6px;padding:4px 10px}
+#pips i{height:16px;border-radius:3px;background:#141a2ecc;border:2px solid #0a0d18}
+#pips i.cur{box-shadow:inset 0 0 0 2px #fff}
+#pips i.done{background:var(--c);box-shadow:inset 0 3px 0 #ffffff66,inset 0 -3px 0 #0004}
+#card{border-radius:8px;background:#141a2eeb;border:3px solid #0a0d18;box-shadow:inset 0 2px 0 #ffffff2e,0 6px 0 #0005}
+#meta{color:#ffd23f}
+#timer{border-radius:2px;height:8px}#timer i{background:linear-gradient(#ff8a8a 0 50%,#e8364f 50%)}
+#answer{border-radius:8px;border:3px solid #0a0d18;background:#fff}
+#answer:focus{border-color:#0a0d18;box-shadow:0 0 0 4px #ffd23f}
+#go{border-radius:8px}
+#msgrow{margin-top:6px}#msg:not(:empty){background:#141a2ee6;border-radius:6px;padding:5px 9px}
+#pass{background:#141a2ec9;border-radius:6px;color:#dfe6fa;padding:7px 12px;margin-left:auto}
+#chip{border-radius:6px;border:3px solid #0a0d18;background:#fff;color:#141a2e;box-shadow:0 0 0 4px var(--c,#fff0),0 8px 0 #0006}
+#world{position:absolute;inset:0;width:100%;height:100%;display:block}
+#catch{border-radius:8px;background:#141a2ef5;border-width:4px;box-shadow:inset 0 2px 0 #ffffff26,0 8px 0 #0006}
+.best{border-radius:8px;background:#3a2d08ee;border:3px solid #ffd23f}
+.row{border-radius:8px;background:#141a2eee;border:2px solid #0a0d18;border-left:8px solid var(--c)}
+.hero small{color:#fff;text-shadow:0 1px 3px #000}
+.oik{margin-top:8px;border-top:2px dashed #ffffff22;padding-top:7px}
+.oik small{display:block;font-size:10px;font-weight:900;letter-spacing:1.5px;color:var(--o);text-transform:uppercase;margin-bottom:5px}
+.oik span{display:inline-block;margin:0 5px 5px 0;padding:3px 8px;border-radius:4px;font-size:12px;font-weight:800;background:#ffffff12;border:1.5px solid var(--o)}
+.oik span.mine{background:var(--o);color:#141a2e}
+.stat b{white-space:nowrap}
+@media (max-width:340px){header .brand{font-size:13px;padding:4px 6px}header .brand span{letter-spacing:2px}.stat{min-width:60px;padding:4px 7px}.stat b{font-size:16px}}
+</style>
+</head>
+<body>
+<div id="bg"><i></i></div>
+<svg width="0" height="0" style="position:absolute"><symbol id="digger" viewBox="0 0 40 56">
+<g stroke="#0a0d18" stroke-width="2"><rect x="10" y="2" width="20" height="18" fill="#ffd2a6"/><path d="M10 2h20v7H10z" fill="#e8364f"/><rect x="9" y="20" width="22" height="20" fill="#e8364f"/><rect x="3" y="20" width="6" height="17" fill="#ffd2a6"/><rect x="31" y="20" width="6" height="17" fill="#ffd2a6"/><rect x="10" y="40" width="10" height="14" fill="#2d4a8a"/><rect x="20" y="40" width="10" height="14" fill="#2d4a8a"/></g>
+<path d="M15 12h3v4h-3zM23 12h3v4h-3z" fill="#141a2e"/></symbol></svg>
+<div id="app">
+<section class="screen on scroll" id="start"><div class="in">
+<svg class="swim" width="190" height="104" viewBox="0 0 190 104" aria-hidden="true">
+<g stroke="#0a0d18" stroke-width="2"><path d="M8 62h174v14H8z" fill="#63c844"/><path d="M14 76h162v12H14z" fill="#9a6a3e"/><path d="M34 88h122v10H34z" fill="#7a5230"/>
+<rect x="24" y="48" width="62" height="14" fill="#e8364f"/><rect x="24" y="42" width="18" height="10" fill="#fff"/><path d="M26 62v4M82 62v4" stroke-width="5"/></g>
+<use href="#digger" x="116" y="7" width="40" height="56"/></svg>
+<div><div class="logo">KRILLION</div><div class="sub">BEDWARS DIG</div></div>
+<p class="lede">7 prompts. Name something from Roblox BedWars. The rarer your answer, the deeper you dig.</p>
+<div class="tiers" id="legend"></div>
+<div class="opts"><button class="ghost" id="timeBtn"></button><button class="ghost" id="soundBtn"></button></div>
+<button class="big" id="startBtn">START DIGGING</button>
+<div class="fine" id="bestline"></div>
+<div class="fine">Unofficial fan game. Not affiliated with Krillion, Roblox or Easy.gg. Rarity ratings are hand-set estimates.</div>
+</div></section>
+
+<section class="screen" id="play">
+<header><div class="brand">KRILLION<span>BEDWARS</span></div>
+<div class="stats"><div class="stat"><small>DEPTH</small><b id="depth">0 m</b></div><div class="stat"><small>SCORE</small><b id="score">0</b></div></div></header>
+<div id="pips"></div>
+<div id="card"><div id="meta"><span id="qnum"></span><span id="secs"></span></div><div id="qtext"></div><div id="timer"><i></i></div></div>
+<form id="form" autocomplete="off"><input id="answer" type="text" placeholder="Type your answer…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" maxlength="40"><button class="big" id="go" type="submit">DIG</button></form>
+<div id="msgrow"><div id="msg" role="status"></div><button type="button" id="pass">Pass</button></div>
+<div id="ocean"><canvas id="world"></canvas><div id="chip"></div></div>
+<div id="catch" role="status"></div>
+</section>
+
+<section class="screen" id="end">
+<div id="endscroll" class="scroll"></div>
+<button class="big" id="again">PLAY AGAIN</button>
+<div class="row2"><button class="ghost" id="share">Copy result</button><button class="ghost" id="home">Menu</button></div>
+</section>
+</div>
+<script>
+"use strict";
+/* ===== DATABASE =====
+   Kits:  name:class:rarity(1-5):aliases
+   class: F fighter, R ranged, S support, E economy, M movement, T tank, D destroyer, P defender, O other
+   rarity 1..5 = 10 / 30 / 60 / 85 / 100 points */
+const KIT_RAW = `
+Abaddon:F:5|Adetunde:F:2|Aery:F:3|Agni:F:5|Alchemist:S:3|Arachne:M:4:spider queen|Archer:R:1|Ares:R:4|Axolotl Amy:S:3:amy,axolotl|Baker:S:1|Barbarian:F:1:barb|Beekeeper Beatrix:E:2:beekeeper,beatrix,bee keeper|Bekzat:R:5:bezkat|Bounty Hunter:E:3|Builder:P:1|Caitlyn:F:5|Cobalt:T:4|Cogsworth:E:4|Conqueror:S:3|Crocowolf:F:4|Crypt:F:4|Cyber:E:3|Death Adder:D:5|Dino Tamer Dom:D:4:dino tamer,dom|Drill:E:5|Eldertree:T:2:elder tree|Eldric:F:5|Elektra:M:4:electra|Ember:F:3|Evelynn:F:2:evelyn|Farmer Cletus:E:1:farmer,cletus|Fisherman:E:2:fisher|Flora:M:5|Fortuna:F:5|Freiya:F:3:freya|Frosty:R:4|Gingerbread Man:S:4:gingerbread,ginger bread man|Gompy:R:3|Gregory:F:5|Grim Reaper:F:2:reaper,grim|Grove:E:5|Hannah:F:2:hanna|Hephaestus:T:3:heph|Ignis:S:5|Infernal Shielder:T:3:shielder,infernal shield kit|Isabel:F:4|Jack:R:5|Jade:M:2|Kaida:F:3|Kaliyah:F:5|Krystal:M:5|Lani:S:4|Lassy:F:2:lasso kit|Lian:F:4|Lucia:E:5|Lumen:F:3|Lyla:R:4|Marcel:P:4|Marina:P:4|Marrow:O:5|Martin:T:4|Melody:S:1|Merchant Marco:E:3:marco,merchant|Metal Detector:E:3|Milo:E:3|Miner:E:2|Nahla:S:5|Nazar:F:5|Noelle:S:4|Nyoka:S:5|Nyx:F:4|Pirate Davey:D:1:pirate,davey,davy,pirate davy|Pyro:F:2|Ragnar:D:3|Ramil:F:5|Raven:R:2|Santa:S:3:santa claus|Sheep Herder:F:5:shepherd|Sheila:F:4|Sigrid:M:4|Silas:S:4|Skoll:F:5|Smoke:D:3|Sophia:O:5|Spirit Catcher:R:4|Star Collector Stella:S:5:stella,star collector|Styx:M:4|Taliyah:E:4|Terra:F:5|Trapper:P:3|Trinity:S:4|Triton:M:4|Trixie:F:5|Uma:R:4|Umbra:S:5|Umeko:R:4|Vanessa:R:2|Void Knight:F:3|Void Regent:M:2:regent|Vulcan:P:3|Warden:D:5|Warrior:T:2|Whim:F:5|Whisper:S:4|Wren:E:4|Xu'rot:F:5:xurot|Yamini:M:5|Yeti:D:3|Yuzi:M:1|Zarrah:F:5:zarah|Zenith:E:4|Zeno:R:3:wizard|Zephyr:M:4|Zola:S:5
+`;
+/* Items:  name:rarity(1-5):aliases */
+const ITEM_RAW = `
+Wood Sword:1:wooden sword|Stone Sword:2|Iron Sword:2|Diamond Sword:1|Emerald Sword:1|Rageblade:2:rage blade|Void Sword:3|Ice Sword:4|Big Wood Sword:5:big wooden sword|Light Sword:4|Dragon Sword:4|Infernal Saber:5:infernal sabre,saber
+|Wood Dao:3:wooden dao|Stone Dao:4|Iron Dao:3|Diamond Dao:3|Emerald Dao:4|Dao:2:daos
+|Battle Axe:4:battleaxe|Mass Hammer:3|Frosty Hammer:4:frost hammer|Jade Hammer:2:jade's hammer|Hammer:3:builder hammer,builders hammer|Toy Hammer:5|Scythe:3:golden scythe|Baguette:4:knockback baguette|Knockback Fish:4:kb fish|Void Axe:3:void regent axe|Bacon Blade:5|Baseball Bat:5:bat|Bear Claws:5:bear claw|Twirlblade:5:twirl blade|Dagger:4|Chainsaw:4|Spear:3|Cutlass:5:cutlass and blunderbuss|Charge Shield:4|Infernal Shield:4|Dragon Claw:5
+|Bow:1:wood bow,wooden bow|Crossbow:1:cross bow|Headhunter:2:head hunter|Tactical Crossbow:4:tac crossbow|Tactical Headhunter:5:tac headhunter|Golden Bow:4:gold bow|Constellation Bow:5|Floral Bow:5:blooming rose|Rainbow Bow:5|Featherlight Bow:5|Featherlight Crossbow:5|Featherlight Headhunter:5
+|Rocket Launcher:2:bazooka,rpg|Egg Launcher:4|Ballista:4|Blunderbuss:4|Chakram:4:chakrams|Condiment Gun:5:ketchup gun|Boba Blaster:5:boba gun|Paint Shotgun:5:paintball gun|Carrot Cannon:4|Dragon Mortar:5|Stun Grenade Launcher:5|Punch Gun:5|Wizard Staff:3:wizard wand|Spirit Staff:4|Warlock Staff:5|Necromancer Staff:5:necro staff|Rainbow Staff:5|Flamethrower:4:flame thrower|Player Vacuum:5:vacuum
+|Arrow:2|Firework Arrow:4:fireworks arrow,firework|Explosive Arrow:4|Rocket:4:rocket ammo
+|Fireball:1:fire ball|Snowball:3:snow ball|Telepearl:1:tele pearl,pearl,ender pearl,tp pearl,teleport pearl|Swap Ball:3|Throwing Knife:4:throwing knives|Smoke Grenade:4|Stun Grenade:4|Impulse Grenade:5|Smoke Bomb:4|Heat Seeking Rock:5:heat seeking missile rock|Cluster Bomb:4|Santa Bomb:5|Trident:3|Beehive Grenade:5:bee grenade|Black Hole Bomb:4:blackhole,black hole,blackhole bomb|Bridge Egg:2:egg|Gloop:4:glue|Bananarang:4:banana boomerang|Banana Peel:4:banana
+|TNT:1:dynamite|Siege TNT:3:seige tnt|Cannon:2:tnt cannon
+|Balloon:2:balloons|Grappling Hook:3:grapple hook,grapple|Jump Boots:4|Hang Glider:4:glider|Portal Gun:4|Jump Pad:4|Gumdrop Bounce Pad:4:gumdrop,bounce pad,gum drop|Flying Cloud:5:cloud|Skates:5|Elk Mount:5:elk|Hot Air Balloon:5|Double Rainbow Boots:5:rainbow boots|Rainbow Backpack:5:rainbow bag
+|Health Apple:1:apple|Golden Apple:2:gold apple,gapple|Speed Pie:3:pie|Heal Potion:3:healing potion,heal splash potion,healing splash potion,health potion,splash heal|Heal Banner:5:healing banner|Melon:4:melon slice,watermelon|Guitar:3:melody guitar|Healing Axolotl:5:health regen axolotl,regen axolotl|Mending Canopy:5|Mushroom:5|Thorn:5:thorns|Flower:5
+|Speed Potion:2:swiftness potion|Jump Potion:3:jump boost potion|Invisibility Potion:3:invis potion,invis pot,invisible potion|Big Shield:2:big shield potion|Mini Shield:3:mini shield potion,small shield|Forcefield Potion:5:force field potion,forcefield|Giant Potion:4|Shrink Potion:5:tiny potion,mini potion|Big Head Potion:5|Poison Potion:4:poison splash potion|Sleep Potion:5:sleep splash potion
+|Leather Armor:1:leather armour|Iron Armor:1:iron armour|Diamond Armor:2:diamond armour|Emerald Armor:2:emerald armour|Void Armor:3:void armour|Juggernaut Armor:5:juggernaut,juggernaut armour|Warrior Armor:5:warrior armour
+|Iron Helmet:3|Diamond Helmet:3|Emerald Helmet:3|Leather Helmet:3|Void Helmet:5|Iron Chestplate:2|Diamond Chestplate:2|Emerald Chestplate:3|Leather Chestplate:3|Void Chestplate:4|Iron Boots:4|Diamond Boots:4|Emerald Boots:4|Leather Boots:4|Void Boots:5
+|Wool:1|Wood Plank:2:wood,planks,wood planks,oak,plank,oak planks|Stone Brick:3:stone bricks,stone|Blastproof Ceramic:2:ceramic,blast proof ceramic|Obsidian:1:obby|Slime Block:4:slime|Ice:4:ice block|Marble:5|Sandstone:5|Sand:5|Clay:4|Slate Brick:5:slate|Hickory Log:5:hickory|Magma Block:5:magma|Coral Block:5:coral|Smoke Block:5|Bedrock:4|Gravestone:5|Fake Bed:4|Lucky Block:2|Bed:2
+|Wood Pickaxe:1:wooden pickaxe|Stone Pickaxe:2|Iron Pickaxe:2|Diamond Pickaxe:2|Laser Pickaxe:5|Wood Axe:2:wooden axe|Stone Axe:3|Iron Axe:2|Diamond Axe:2|Shears:1:shear|Rainbow Axe:5|Fishing Rod:3:fishing pole|Taser:3|Tablet:5|Bee Net:5:net|Defense Scanner:5:scanner|Tinker's Wrench:5:wrench,tinkers wrench|Lasso:3|Fire Match:5:match|Metal Detector Tool:4:detector,metal detector
+|Iron:1:iron ingot|Diamond:2:diamonds|Emerald:1:emeralds|Void Crystal:5|Fish Coin:5
+|Snap Trap:3|Tesla Trap:2:tesla,tesla coil,tesla coil trap|Lucky Block Trap:5:trap lucky block|Construction Pit:5|Camera Turret:4:camera|Void Turret:4:turret|Vending Machine:4|Fire Banner:4|Defense Banner:5:defence banner|Banner:4|Beehive:4:bee hive|Jellyfish:4|Drone:3|Satellite Dish:5:satellite|Gargoyle Statue:5:gargoyle|Mech:4:void mech,titan|Scarab Hive:5
+|Bee:3:bees|Battle Duck:5:duck|Dodo Bird:4:dodo|Raven Bird:3:ravens,raven|Spirit Owl:4:owl|Falcon:5|Axolotl:2|Chicken:4:chickens|Seahorse:5|Fenrir:5:void wolf,wolf|Spiderling:5:spiderlings,spider|Scarab:5:scarabs|Ghost:5|Spirit:4:spirits,evelynn spirit|Slimes:5
+|Melon Seeds:4:seeds|Carrot Seeds:4|Pumpkin Seeds:5|Crystalheart Seed:5|Soulvine Seed:5|Tearbloom Seed:5|Tree Orb:3:orb,tree orbs|Frost Crystal:4|Star:4:stars|Oil Blob:5:oil|Spirit Butterfly:5:butterfly|Alchemist Flask:5:flask|Summon Stone:5|Teleport Hat:5|Present:5:presents
+`;
+const ENCHANT_RAW = `Fire:1:fire enchant|Static:1|Execute:2|Critical Strike:3:crit,critical|Life Steal:2:lifesteal|Plunder:2|Clingy:4|Shield Gen:3:shield generation,shield regen|Rapid Regen:3:rapid regeneration,regen|Updraft:4|Anti Knockback:4:anti kb,antiknockback|Void:3|Soul Reaver:5|Berserker:5|Forest:4|Efficiency:5|Stoneguard:5:stone guard`;
+
+/* Curated questions: [id, family, difficulty 1-3, prompt, "10pt;30pt;60pt;85pt;100pt"] */
+const CURATED = [
+["sword","weapon",1,"Name a sword","Diamond Sword,Wood Sword;Emerald Sword,Stone Sword,Iron Sword;Rageblade,Void Sword,Ice Sword;Dragon Sword,Light Sword,Big Wood Sword;Infernal Saber"],
+["bow","ranged",1,"Name a bow or crossbow","Bow,Crossbow;Headhunter;Tactical Crossbow,Golden Bow;Tactical Headhunter,Constellation Bow,Floral Bow;Rainbow Bow,Featherlight Bow,Featherlight Crossbow,Featherlight Headhunter"],
+["ranged","ranged",1,"Name a ranged weapon","Bow,Crossbow;Headhunter,Fireball,Rocket Launcher;Tactical Crossbow,Snowball,Wizard Staff,Golden Bow,Cannon;Egg Launcher,Ballista,Blunderbuss,Chakram,Carrot Cannon,Flamethrower,Spirit Staff,Throwing Knife,Constellation Bow;Condiment Gun,Boba Blaster,Paint Shotgun,Dragon Mortar,Stun Grenade Launcher,Punch Gun,Bananarang,Tactical Headhunter,Floral Bow,Rainbow Bow,Rainbow Staff,Necromancer Staff,Warlock Staff"],
+["throw","ranged",2,"Name a throwable item","Fireball,Telepearl;Snowball,Bridge Egg,Gloop;Swap Ball,Smoke Grenade,Trident,Stun Grenade;Throwing Knife,Smoke Bomb,Black Hole Bomb,Chakram,Bananarang,Cluster Bomb;Impulse Grenade,Heat Seeking Rock,Beehive Grenade,Santa Bomb,Sleep Potion,Poison Potion,Heal Potion"],
+["heal","heal",2,"Name an item used for healing","Health Apple,Golden Apple;Heal Potion;Speed Pie,Guitar,Melon;Heal Banner,Healing Axolotl;Mending Canopy,Warlock Staff"],
+["mobility","mobility",1,"Name an item used for mobility","Telepearl,Balloon;Fireball,TNT,Grappling Hook,Jade Hammer;Speed Potion,Bridge Egg,Jump Potion,Speed Pie,Dao;Jump Boots,Hang Glider,Portal Gun,Jump Pad,Gumdrop Bounce Pad,Trident,Swap Ball,Void Axe;Flying Cloud,Skates,Elk Mount,Hot Air Balloon,Double Rainbow Boots"],
+["shop","shop",1,"Name something you can buy from the Item Shop","Wool,Diamond Sword,Iron Armor,TNT;Fireball,Bow,Telepearl,Emerald Sword,Shears,Obsidian,Stone Sword,Iron Sword,Diamond Armor,Arrow;Balloon,Wood Plank,Stone Brick,Blastproof Ceramic,Stone Pickaxe,Iron Pickaxe,Wood Pickaxe,Emerald Armor,Leather Armor,Crossbow,Wood Axe,Stone Axe,Iron Axe;Headhunter,Siege TNT,Diamond Pickaxe,Diamond Axe,Snowball,Tesla Trap;Gloop"],
+["lucky","lucky",1,"Name an item you can get from a Lucky Block","Rageblade,Rocket Launcher,Emerald,Mass Hammer;Balloon,Golden Apple,Portal Gun,Golden Bow,Fireball,Diamond,Iron;Jump Boots,Hang Glider,Black Hole Bomb,Fake Bed,Taser,Swap Ball,Wizard Staff,Speed Pie,Headhunter,Knockback Fish,Forcefield Potion,Fishing Rod,Giant Potion;Battle Axe,Charge Shield,Smoke Grenade,Banana Peel,Bananarang,Jump Pad,Construction Pit,Scythe,Big Head Potion,Big Shield,Egg Launcher,Player Vacuum,Cannon,Dodo Bird,Banner,Fire Banner,Hammer,Jade Hammer,Guitar,Laser Pickaxe,Heat Seeking Rock;Big Wood Sword,Throwing Knife,Baguette,Lucky Block Trap,Void Turret,Battle Duck,Bee,Beehive Grenade,Blastproof Ceramic,Ballista,Punch Gun,Flying Cloud,Floral Bow,Ice Sword,Toy Hammer,Stun Grenade Launcher,Health Apple,Raven Bird"],
+["rainbow","lucky",3,"Name an item from a Rainbow Lucky Block","Double Rainbow Boots;Rainbow Staff;Rainbow Axe;Rainbow Backpack;"],
+["armor","armor",1,"Name an armor set","Diamond Armor,Iron Armor;Emerald Armor,Leather Armor;Void Armor;Warrior Armor;Juggernaut Armor"],
+["piece","armor",2,"Name a specific armor piece (material + piece)","Iron Chestplate,Diamond Chestplate;Emerald Chestplate,Iron Helmet,Diamond Helmet;Leather Chestplate,Leather Helmet,Emerald Helmet;Iron Boots,Diamond Boots,Emerald Boots,Leather Boots,Void Chestplate;Void Helmet,Void Boots"],
+["explosive","explosive",1,"Name an explosive item","TNT,Fireball;Rocket Launcher,Siege TNT;Cannon,Santa Bomb,Cluster Bomb;Explosive Arrow,Firework Arrow,Black Hole Bomb,Ballista,Stun Grenade,Impulse Grenade,Rocket;Dragon Mortar,Beehive Grenade,Stun Grenade Launcher"],
+["trap","trap",3,"Name a trap","Tesla Trap;Snap Trap;Banana Peel;Fake Bed;Lucky Block Trap,Construction Pit"],
+["deploy","deploy",2,"Name a deployable item you can place","TNT,Cannon;Tesla Trap,Beehive,Snap Trap,Void Turret;Jump Pad,Fire Banner,Heal Banner,Gumdrop Bounce Pad,Jellyfish,Camera Turret;Vending Machine,Fake Bed,Banner,Defense Banner,Lucky Block Trap,Gargoyle Statue;Satellite Dish,Scarab Hive,Gravestone,Construction Pit,Siege TNT"],
+["potion","potion",1,"Name a potion","Speed Potion,Heal Potion;Invisibility Potion,Jump Potion;Big Shield,Poison Potion,Mini Shield;Giant Potion,Sleep Potion,Forcefield Potion;Shrink Potion,Big Head Potion"],
+["block","block",1,"Name a block","Wool,Obsidian;Wood Plank,Stone Brick,Blastproof Ceramic;TNT,Slime Block,Ice,Lucky Block,Bed;Bedrock,Clay,Fake Bed,Siege TNT;Marble,Sandstone,Sand,Slate Brick,Hickory Log,Magma Block,Coral Block,Smoke Block"],
+["defense","block",2,"Name a block used to defend a bed","Wool,Obsidian;Wood Plank,Blastproof Ceramic;Stone Brick;Slime Block,Ice,Clay;Sandstone,Marble,Sand,Slate Brick,Hickory Log"],
+["pick","tool",2,"Name a pickaxe","Wood Pickaxe;Iron Pickaxe,Stone Pickaxe;Diamond Pickaxe;;Laser Pickaxe"],
+["axe","tool",2,"Name an axe","Iron Axe,Diamond Axe;Wood Axe,Stone Axe;Void Axe;Battle Axe;Rainbow Axe"],
+["tool","tool",1,"Name a tool that isn't mainly a weapon","Shears,Wood Pickaxe,Iron Pickaxe,Diamond Pickaxe;Stone Pickaxe,Wood Axe,Iron Axe,Diamond Axe;Stone Axe,Fishing Rod,Hammer;Laser Pickaxe,Grappling Hook,Lasso,Metal Detector Tool;Bee Net,Tablet,Defense Scanner,Tinker's Wrench,Fire Match"],
+["dao","weapon",3,"Name a Dao (Yuzi's blades)","Dao,Diamond Dao;Iron Dao,Wood Dao;Emerald Dao,Stone Dao;;"],
+["hammer","weapon",2,"Name a hammer","Jade Hammer;Hammer,Mass Hammer;Frosty Hammer;Toy Hammer;"],
+["melee","weapon",2,"Name a melee weapon that is NOT a regular sword","Jade Hammer,Dao;Mass Hammer,Scythe,Void Axe,Frosty Hammer;Battle Axe,Baguette,Knockback Fish,Spear,Dagger,Hammer;Chainsaw,Charge Shield,Toy Hammer,Trident;Bacon Blade,Baseball Bat,Bear Claws,Twirlblade,Cutlass,Dragon Claw"],
+["damage","weapon",1,"Name an item that can damage opponents","Diamond Sword,Emerald Sword,TNT,Fireball,Bow;Wood Sword,Stone Sword,Iron Sword,Crossbow,Headhunter,Rageblade,Rocket Launcher;Cannon,Mass Hammer,Snowball,Tesla Trap,Jade Hammer,Void Sword,Dao,Wizard Staff;Scythe,Void Axe,Siege TNT,Throwing Knife,Ice Sword,Battle Axe,Spear,Trident,Golden Bow,Frosty Hammer;Twirlblade,Bananarang,Chainsaw,Flamethrower,Bear Claws,Bacon Blade,Heat Seeking Rock,Void Turret,Ballista,Cluster Bomb"],
+["food","heal",2,"Name an item that's named after food or drink","Health Apple,Golden Apple;Speed Pie,Melon;Baguette,Banana Peel,Bananarang,Mushroom,Bridge Egg;Bacon Blade,Carrot Cannon,Gumdrop Bounce Pad,Boba Blaster,Egg Launcher,Condiment Gun;Melon Seeds,Carrot Seeds,Pumpkin Seeds"],
+["resource","shop",1,"Name a resource used to buy things","Iron,Emerald;Diamond;;Void Crystal;Fish Coin"],
+["creature","creature",2,"Name a creature or companion in BedWars","Bee,Raven Bird;Dodo Bird,Axolotl,Chicken;Drone,Spirit Owl,Jellyfish,Battle Duck;Falcon,Fenrir,Spiderling,Seahorse;Scarab,Spirit,Ghost,Slimes,Spirit Butterfly"],
+["cannonish","kititem",2,"Name a special kit item","Jade Hammer,Dao,Cannon,Rageblade;Hammer,Guitar,Wizard Staff,Fishing Rod,Raven Bird;Tree Orb,Bee Net,Lasso,Void Axe,Axolotl,Drone,Beehive,Trident;Spirit Staff,Necromancer Staff,Tablet,Infernal Shield,Chakram,Mech,Frost Crystal,Spear;Warlock Staff,Infernal Saber,Alchemist Flask,Summon Stone,Teleport Hat,Oil Blob,Fire Match,Satellite Dish,Defense Scanner,Tinker's Wrench,Scarab Hive,Gargoyle Statue,Spirit Butterfly,Star"],
+["seed","kititem",3,"Name a seed you can plant","Melon Seeds;Carrot Seeds;Pumpkin Seeds;Crystalheart Seed;Soulvine Seed,Tearbloom Seed"],
+["collect","kititem",3,"Name something a kit collects or gathers","Tree Orb;Bee;Spirit,Star;Frost Crystal;Spirit Butterfly"],
+["ammo","ranged",2,"Name a type of ammo or projectile","Arrow,Fireball;Snowball,Rocket;Firework Arrow,Explosive Arrow,Bridge Egg;Swap Ball,Telepearl;Heat Seeking Rock"],
+["staff","ranged",3,"Name a staff","Wizard Staff;Spirit Staff;Necromancer Staff;Warlock Staff;Rainbow Staff"],
+["launch","ranged",2,"Name a launcher, gun or cannon","Rocket Launcher,Cannon;Egg Launcher,Portal Gun;Blunderbuss,Carrot Cannon;Condiment Gun,Paint Shotgun,Boba Blaster;Punch Gun,Stun Grenade Launcher,Dragon Mortar,Ballista,Flamethrower"],
+["bridge","mobility",2,"Name an item that helps you cross the void","Wool,Telepearl;Balloon,Fireball,Bridge Egg;Grappling Hook,TNT,Wood Plank,Jade Hammer;Hang Glider,Portal Gun,Jump Boots,Dao,Speed Potion,Jump Potion;Flying Cloud,Hot Air Balloon,Trident"],
+["buff","potion",2,"Name a consumable that boosts you","Health Apple,Speed Potion,Golden Apple;Speed Pie,Jump Potion,Big Shield;Invisibility Potion,Mini Shield;Giant Potion,Forcefield Potion;Shrink Potion,Big Head Potion,Mushroom"],
+["shopblock","shop",2,"Name a block sold in the Item Shop","Wool;Obsidian,Wood Plank;Stone Brick,Blastproof Ceramic,TNT;Siege TNT;"],
+["emprice","shop",2,"Name an Item Shop purchase that costs Emeralds","Emerald Sword,Diamond Sword,Telepearl;Emerald Armor,Diamond Armor,Obsidian;Crossbow;Headhunter;"],
+];
+/* Curated kit questions */
+const KITQ = [
+["k_move",1,"Name a movement kit","Yuzi;Jade,Void Regent;Elektra,Zephyr,Arachne,Sigrid,Styx;Krystal,Triton,Flora,Yamini;Evelynn"],
+["k_act",2,"Name a kit with a unique active ability","Jade,Yuzi,Melody;Void Regent,Lassy,Evelynn,Grim Reaper;Zeno,Kaida,Ember,Hephaestus,Void Knight,Milo,Ragnar;Triton,Elektra,Nyx,Trinity,Silas,Ramil,Skoll,Nazar,Sigrid,Styx,Terra;Zola,Nahla,Nyoka,Agni,Whim,Xu'rot,Trixie,Yamini,Kaliyah,Abaddon,Death Adder,Warden"],
+["k_heal",2,"Name a kit that can heal","Melody,Baker;Grim Reaper,Conqueror;Axolotl Amy,Alchemist,Eldric,Trinity;Nahla,Silas,Lani,Whisper;Nazar,Nyoka,Void Regent"],
+["k_pet",2,"Name a kit that uses animals or summoned creatures","Beekeeper Beatrix,Raven;Axolotl Amy,Dino Tamer Dom;Crypt,Arachne,Uma,Taliyah,Cyber;Marina,Whisper,Skoll,Bekzat,Sheep Herder,Noelle;Abaddon,Sheila,Sigrid,Kaida"],
+["k_hammer",2,"Name a kit that wields a hammer","Jade;Builder;Adetunde;;"],
+["k_staff",3,"Name a kit that uses a staff","Zeno;Uma;Eldric;Crypt;Sophia"],
+["k_bow",2,"Name a kit built around ranged attacks","Archer;Vanessa;Zeno,Gompy,Raven;Lyla,Frosty,Spirit Catcher,Ares;Bekzat,Jack,Umeko,Uma,Zarrah"],
+["k_tnt",2,"Name a kit linked to explosions or bombardment","Pirate Davey;Cyber;Death Adder,Santa;Agni,Smoke;Frosty"],
+["k_eco",1,"Name an economy kit","Farmer Cletus;Fisherman,Miner,Beekeeper Beatrix;Bounty Hunter,Merchant Marco,Metal Detector,Cyber,Milo;Taliyah,Wren,Zenith,Cogsworth;Grove,Drill,Lucia"],
+["k_item",2,"Name a kit that starts with its own special item","Builder,Yuzi,Jade;Barbarian,Fisherman,Pirate Davey,Melody,Zeno;Adetunde,Archer,Lassy,Infernal Shielder,Raven;Eldric,Uma,Crypt,Vulcan,Triton,Whisper;Zarrah,Jack,Zenith,Alchemist,Sophia,Lian"],
+["k_free",2,"Name a kit that costs no Robux to unlock","Ragnar;Isabel,Marcel;Taliyah,Whisper;;"],
+["k_holiday",3,"Name a holiday or winter-themed kit","Santa;Gingerbread Man,Yeti;Frosty,Freiya;Void Regent,Sigrid;Sophia,Krystal,Flora"],
+["k_weapon",2,"Name a kit with its own unique weapon","Barbarian,Yuzi,Jade;Archer,Adetunde,Pirate Davey;Zeno,Void Regent,Lassy,Zarrah;Ares,Lian,Triton,Umeko,Ember,Lumen;Kaida,Frosty,Sophia,Uma,Eldric,Crypt,Melody"],
+["k_any",1,"Name a BedWars kit",""],
+];
+
+/* ===== QUESTION BUILDING + ANSWER VALIDATION ===== */
+const PTS=[10,30,60,85,100];
+const TIERS={10:["Plankton","Very common","#8fb3c9"],30:["Schooler","Common","#4fd1a5"],60:["Rare","Uncommon","#4aa8ff"],85:["Deep Cut","Rare","#b98cff"],100:["One in a Krillion","Extremely rare","#ffc94a"]};
+const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/&/g," and ").replace(/['’`]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+const squash=s=>norm(s).replace(/ /g,"").replace(/wooden/g,"wood").replace(/armour/g,"armor");
+const parse=(raw,kit)=>raw.replace(/\n/g,"").split("|").filter(Boolean).map(r=>{const p=r.split(":");return kit?{name:p[0],cls:p[1],r:+p[2],al:p[3]?p[3].split(","):[],type:"kit"}:{name:p[0],r:+p[1],al:p[2]?p[2].split(","):[],type:"item"}});
+const KITS=parse(KIT_RAW,true), ITEMS=parse(ITEM_RAW,false), ENCH=parse(ENCHANT_RAW,false).map(e=>(e.type="enchant",e));
+const byName=list=>Object.fromEntries(list.map(e=>[e.name,e]));
+const K=byName(KITS), I=byName(ITEMS);
+const DIFF_ERR=[];
+function fromTiers(str,dict){const out=new Map();str.split(";").forEach((g,i)=>g.split(",").filter(Boolean).forEach(n=>{const e=dict[n];if(!e){DIFF_ERR.push(n);return}out.set(e,PTS[i])}));return out}
+const QUESTIONS=[];
+const addQ=(id,fam,diff,text,ans,kind)=>{if(ans.size>=3)QUESTIONS.push({id,fam,diff,text,ans,kind})};
+/* filtered questions: score by how famous each answer is, shifted so the most obvious one is never worth more than 30 */
+function auto(list){const min=Math.min(...list.map(e=>e.r));const shift=Math.max(0,min-2);return new Map(list.map(e=>[e,PTS[e.r-1-shift]]))}
+for(const [id,fam,d,text,t] of CURATED) addQ(id,fam,d,text,fromTiers(t,I),"item");
+for(const [id,d,text,t] of KITQ) addQ(id,"kit:"+id,d,text,id==="k_any"?new Map(KITS.map(k=>[k,PTS[k.r-1]])):fromTiers(t,K),"kit");
+addQ("enchant","enchant",1,"Name an enchantment",new Map(ENCH.map(e=>[e,PTS[e.r-1]])),"enchant");
+const ENQ=[["e_hit",2,"Name an enchant that powers up your attacks","Fire,Static;Execute,Life Steal;Plunder,Critical Strike;Void,Soul Reaver,Berserker;Forest"],
+["e_def",3,"Name an enchant that helps you survive","Life Steal;Shield Gen;Rapid Regen;Anti Knockback,Clingy,Updraft;Stoneguard,Forest,Berserker"],
+["e_two",3,"Name an enchant with two words in its name","Life Steal;Critical Strike;Shield Gen,Rapid Regen;Anti Knockback;Soul Reaver"]];
+const E=byName(ENCH);
+for(const [id,d,text,t] of ENQ) addQ(id,"enchant",d,text,fromTiers(t,E),"enchant");
+/* kit classes */
+const CLS={F:["a Fighter",1],R:["a Ranged",2],S:["a Support",2],T:["a Tank",2],D:["a Destroyer",3],P:["a Defender",3]};
+for(const c in CLS) addQ("cls"+c,"kitclass",CLS[c][1],`Name ${CLS[c][0]}-class kit`,auto(KITS.filter(k=>k.cls===c)),"kit");
+/* kit spelling */
+const L="ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+for(const l of L) addQ("ks"+l,"letter",["S","M","T","C","E","B","A"].includes(l)?2:3,`Name a kit that starts with “${l}”`,auto(KITS.filter(k=>k.name[0]===l)),"kit");
+for(const l of ["a","n","e","r","o","s","y","l"]) addQ("kend"+l,"letter",3,`Name a kit whose name ends in “${l.toUpperCase()}”`,auto(KITS.filter(k=>k.name.toLowerCase().endsWith(l))),"kit");
+const KF=[["k_two",2,"Name a kit with two or more words in its name",k=>k.name.includes(" ")],["k_short",3,"Name a kit with 4 letters or fewer",k=>k.name.length<=4],["k_five",2,"Name a kit with exactly 5 letters",k=>k.name.length===5],["k_six",2,"Name a kit with exactly 6 letters",k=>k.name.length===6],["k_seven",2,"Name a kit with exactly 7 letters",k=>k.name.length===7],["k_long",2,"Name a kit with 9 or more letters",k=>k.name.replace(/ /g,"").length>=9],["k_dbl",3,"Name a kit with a double letter in its name",k=>/([a-z])\1/i.test(k.name)],["k_hasy",2,"Name a kit with a “Y” in its name",k=>/y/i.test(k.name)],["k_hasx",3,"Name a kit with an “X” or “Z” in its name",k=>/[xz]/i.test(k.name)],["k_hasv",3,"Name a kit with a “V” in its name",k=>/v/i.test(k.name)],["k_hask",3,"Name a kit with a “K” in its name",k=>/k/i.test(k.name)],["k_hasm",2,"Name a kit with an “M” in its name",k=>/m/i.test(k.name)]];
+for(const [id,d,t,f] of KF) addQ(id,"letter",d,t,auto(KITS.filter(f)),"kit");
+/* item spelling */
+for(const l of L) addQ("is"+l,"letter",["S","D","I","B","F","W","E","T"].includes(l)?1:3,`Name an item that starts with “${l}”`,auto(ITEMS.filter(i=>i.name[0]===l)),"item");
+const WORDS=[["Void",2],["Iron",1],["Diamond",1],["Emerald",1],["Stone",2],["Wood",2],["Leather",2],["Golden",3],["Rainbow",3],["Potion",1],["Sword",1],["Bow",2],["Hammer",2],["Axe",2],["Bomb",3],["Gun",3],["Block",2],["Bed",3],["Spirit",3],["Shield",2],["Banner",3],["Grenade",3],["Trap",3],["Arrow",3],["Seed",3],["Launcher",3],["Big",3],["Armor",1],["Boots",3],["Chestplate",3],["Helmet",3]];
+for(const [w,d] of WORDS.filter(x=>!["Armor","Hammer","Seed"].includes(x[0]))) addQ("w"+w,"word",d,`Name an item with “${w}” in its name`,auto(ITEMS.filter(i=>new RegExp(w,"i").test(i.name))),"item");
+for(const [w,d,t] of [["Frost or Ice",3,/\b(ice|frost|frosty|snowball)\b/i],["Fire",3,/fire|flame/i]]) addQ("w"+w,"word",d,`Name an item with “${w.replace(" or ","” or “")}” in its name`,auto(ITEMS.filter(i=>t.test(i.name))),"item");
+/* combinations: lucky-block / shop / kit intersections */
+const Q=id=>QUESTIONS.find(q=>q.id===id).ans;
+function cross(id,d,text,a,b,neg){const A=Q(a),B=Q(b);const m=new Map();for(const [e,p] of A) if(neg?!B.has(e):B.has(e)) m.set(e,p);const min=Math.min(...m.values()),s=Math.max(0,PTS.indexOf(min)-1);for(const [e,p] of m)m.set(e,PTS[PTS.indexOf(p)-s]);addQ(id,id.split("_")[0],d,text,m,"item")}
+cross("lucky_rng",2,"Name a ranged weapon you can get from a Lucky Block","ranged","lucky");
+cross("lucky_melee",3,"Name a melee weapon you can get from a Lucky Block","damage","lucky");
+cross("lucky_mob",2,"Name a mobility item you can get from a Lucky Block","mobility","lucky");
+cross("lucky_heal",3,"Name a healing or food item you can get from a Lucky Block","food","lucky");
+cross("lucky_throw",3,"Name a throwable you can get from a Lucky Block","throw","lucky");
+cross("lucky_deploy",3,"Name a placeable item you can get from a Lucky Block","deploy","lucky");
+cross("lucky_noshop",2,"Name a Lucky Block item that the Item Shop doesn't sell","lucky","shop",true);
+cross("shop_dmg",1,"Name something from the Item Shop that can hurt enemies","damage","shop");
+cross("shop_mob",2,"Name a mobility item sold in the Item Shop","mobility","shop");
+cross("shop_tool",2,"Name a tool sold in the Item Shop","tool","shop");
+cross("shop_rng",2,"Name a ranged weapon sold in the Item Shop","shop","ranged");
+cross("special_dmg",2,"Name a weapon the Item Shop doesn't sell","damage","shop",true);
+cross("special_mob",3,"Name a mobility item you can't buy in the Item Shop","mobility","shop",true);
+cross("boom_throw",3,"Name a throwable that explodes","throw","explosive");
+cross("boom_noshop",3,"Name an explosive the Item Shop doesn't sell","explosive","shop",true);
+
+/* ---------- matching ---------- */
+const ALL=[...KITS,...ITEMS,...ENCH];
+function keysFor(e){const k=new Set([squash(e.name),...e.al.map(squash)]);if(e.type==="kit")k.add(squash(e.name+" kit"));if(e.type==="enchant"){k.add(squash(e.name+" enchant"));k.add(squash(e.name+" enchantment"))}return k}
+ALL.forEach(e=>e.keys=keysFor(e));
+function variants(s){const v=[s];if(s.length>3&&s.endsWith("s"))v.push(s.slice(0,-1));if(s.length>4&&s.endsWith("es"))v.push(s.slice(0,-2));return v}
+function dist(a,b){const m=a.length,n=b.length;if(Math.abs(m-n)>3)return 9;const d=[];for(let i=0;i<=m;i++){d[i]=[i]}for(let j=1;j<=n;j++)d[0][j]=j;
+for(let i=1;i<=m;i++)for(let j=1;j<=n;j++){const c=a[i-1]===b[j-1]?0:1;d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+c);if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1)}return d[m][n]}
+const allowed=len=>len<=3?0:len<=6?1:len<=11?2:3;
+/* short forms accepted inside one question, e.g. "diamond" for Diamond Sword */
+const SHORT=["sword","pickaxe","axe","armor","potion","dao","seeds","seed","enchant","bow","staff","trap"];
+function shortKeys(q){const m=new Map();const word={sword:["sword"],pick:["pickaxe"],axe:["axe"],armor:["armor"],potion:["potion"],dao:["dao"],seed:["seeds","seed"],staff:["staff"],trap:["trap"]}[q.id]||[];
+ for(const e of q.ans.keys()){const n=squash(e.name);for(const w of word)if(n.endsWith(w)&&n.length>w.length){const s=n.slice(0,-w.length);m.set(s,m.has(s)?null:e)}}return m}
+/* returns {ok,entry,pts,corrected} or {ok:false,reason,entry} */
+function judge(q,raw){
+ let s=squash(raw);if(!s)return{ok:false,reason:"empty"};
+ if(q.kind==="kit"&&s.endsWith("kit")&&s.length>5)s=s.slice(0,-3);
+ const vs=variants(s);const full=squash(raw);if(full!==s)vs.unshift(full);
+ const pool=[...q.ans.keys()];
+ const exact=(list,x)=>list.find(e=>e.keys.has(x));
+ const hit=(e,corr)=>({ok:true,entry:e,pts:q.ans.get(e),corrected:corr});
+ const loose=x=>norm(raw)!==norm(x.name);
+ for(const v of vs){const e=exact(pool,v);if(e)return hit(e,loose(e))}
+ const sk=shortKeys(q);for(const v of vs){const e=sk.get(v);if(e)return hit(e,true)}
+ for(const v of vs){const e=exact(ALL,v);if(e)return{ok:false,reason:"wrongcat",entry:e}}
+ /* fuzzy: nearest known name anywhere; accept only if it is clearly in this question */
+ let best=9,cands=new Set();
+ for(const e of ALL)for(const k of e.keys){const lim=allowed(Math.min(k.length,s.length));if(!lim)continue;const d=dist(s,k);
+   if(d>lim)continue;if(k.length<=6&&k[0]!==s[0])continue;
+   if(d<best){best=d;cands=new Set([e])}else if(d===best)cands.add(e)}
+ if(cands.size){const inPool=[...cands].filter(e=>q.ans.has(e));
+   if(inPool.length===1)return hit(inPool[0],true);
+   if(inPool.length>1)return{ok:false,reason:"ambiguous",options:inPool.map(e=>e.name)};
+   return{ok:false,reason:"wrongcat",entry:[...cands][0],fuzzy:true}}
+ return{ok:false,reason:"unknown"}
+}
+/* 7 questions: balanced difficulty, at most one per family (two spelling-style max) */
+function pickRound(avoid=new Set(),rand=Math.random){
+ const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+ const plan=[1,1,2,2,2,3,3];const out=[],fams=new Set();let spelled=0;
+ for(const d of plan){
+  const ok=q=>!out.includes(q)&&!fams.has(q.fam)&&!((q.fam==="letter"||q.fam==="word")&&spelled>=1);
+  let c=QUESTIONS.filter(q=>q.diff===d&&ok(q)&&!avoid.has(q.id));if(!c.length)c=QUESTIONS.filter(ok);if(!c.length)c=QUESTIONS.filter(q=>!out.includes(q));
+  /* favour item/kit knowledge questions over spelling ones */
+  const know=c.filter(q=>q.fam!=="letter"&&q.fam!=="word");if(know.length&&rand()<.8)c=know;
+  const q=shuf(c.slice())[0];out.push(q);fams.add(q.fam);if(q.fam==="letter"||q.fam==="word")spelled++;
+ }
+ return out;
+}
+
+/* ---------- extra large prompts ---------- */
+const sigOf=a=>[...a.keys()].map(e=>e.name).sort().join();
+const SIGS=new Set(QUESTIONS.map(q=>sigOf(q.ans)));
+function addBig(id,fam,d,text,m,kind){if(m.size<10)return;const s=sigOf(m);if(SIGS.has(s))return;SIGS.add(s);addQ(id,fam,d,text,m,kind)}
+const union=(...ids)=>{const m=new Map();for(const id of ids)for(const [e,p] of Q(id))m.set(e,Math.min(p,m.get(e)||100));return m};
+for(const [id,d,text,ids] of [
+["m_swax",1,"Name a sword or an axe",["sword","axe"]],
+["m_swbow",1,"Name a sword or a bow",["sword","bow"]],
+["m_tools",2,"Name a pickaxe, axe or other tool",["pick","axe","tool"]],
+["m_armor",1,"Name an armor set or a single armor piece",["armor","piece"]],
+["m_heal",2,"Name something you eat or drink",["food","potion"]],
+["m_boost",2,"Name an item that heals or boosts you",["heal","buff"]],
+["m_block",2,"Name a block or a trap",["block","trap"]],
+["m_place",2,"Name a trap or a deployable",["trap","deploy"]],
+["m_shoot",2,"Name a bow, staff or launcher",["bow","staff","launch"]],
+["m_ammo",2,"Name a projectile or throwable",["ammo","throw"]],
+["m_move",2,"Name an item for moving or crossing the void",["mobility","bridge"]],
+["m_grow",3,"Name a seed, or something a kit collects",["seed","collect"]],
+["m_hamdao",3,"Name a hammer or a Dao",["hammer","dao"]],
+["m_boom",2,"Name an explosive or a trap",["explosive","trap"]],
+["m_pet",3,"Name a creature or a seed",["creature","seed"]],
+["m_staffhm",3,"Name a staff or a hammer",["staff","hammer"]],
+]) addBig(id,"mix",d,text,union(...ids),"item");
+for(const [c,word] of [["F","Fighter"],["R","Ranged"],["S","Support"]]) addBig("not"+c,"kitclass",2,`Name a kit that is NOT ${word}-class`,auto(KITS.filter(k=>k.cls!==c)),"kit");
+for(const [a,b,an,bn] of [["F","T","Fighter","Tank"],["R","S","Ranged","Support"],["E","P","Economy","Defender"],["M","D","Movement","Destroyer"],["E","S","Economy","Support"],["R","M","Ranged","Movement"],["T","D","Tank","Destroyer"]]) addBig("or"+a+b,"kitclass",3,`Name a ${an}- or ${bn}-class kit`,auto(KITS.filter(k=>k.cls===a||k.cls===b)),"kit");
+/* spelling prompts: hardest letters first so the set stays interesting */
+for(const l of "BCDGHKMUVWYPF") addBig("khas"+l,"letter",2,`Name a kit with the letter “${l}” in it`,auto(KITS.filter(k=>k.name.toUpperCase().includes(l))),"kit");
+for(const l of "EAI") addBig("kno"+l,"letter",3,`Name a kit WITHOUT the letter “${l}”`,auto(KITS.filter(k=>!k.name.toUpperCase().includes(l))),"kit");
+for(const l of "BCDFGHKMPVWYUL") addBig("ihas"+l,"letter",2,`Name an item with the letter “${l}” in it`,auto(ITEMS.filter(i=>i.name.toUpperCase().includes(l))),"item");
+const words=i=>i.name.split(" ").length;
+addBig("i_one","letter",1,"Name an item with a one-word name",auto(ITEMS.filter(i=>words(i)===1)),"item");
+addBig("i_two","letter",1,"Name an item with a two-word name",auto(ITEMS.filter(i=>words(i)===2)),"item");
+for(const n of [4,5,6,7,8]) addBig("ilen"+n,"letter",3,`Name an item with exactly ${n} letters (spaces don't count)`,auto(ITEMS.filter(i=>i.name.replace(/[^a-z]/gi,"").length===n)),"item");
+addBig("i_dbl","letter",3,"Name an item with a double letter in its name",auto(ITEMS.filter(i=>/([a-z])\1/i.test(i.name))),"item");
+for(const l of ["e","r","d","n","t","w","y"]) addBig("iend"+l,"letter",3,`Name an item whose name ends in “${l.toUpperCase()}”`,auto(ITEMS.filter(i=>i.name.toLowerCase().endsWith(l))),"item");
+for(const [id,d,text,ids] of [
+["n_weap",1,"Name a sword, hammer or Dao",["sword","hammer","dao"]],
+["n_close",2,"Name a melee weapon or a tool",["melee","tool"]],
+["n_wear",2,"Name armor or something that shields you",["armor","piece","wShield"]],
+["n_lucky_block",2,"Name a block or a Lucky Block drop",["block","lucky"]],
+["n_shopkit",2,"Name an Item Shop item or a special kit item",["shop","cannonish"]],
+["n_far",2,"Name a ranged weapon or an explosive",["ranged","explosive"]],
+]){try{addBig(id,"mix",d,text,union(...ids),"item")}catch(err){}}
+for(const l of "LNORST") addBig("khas"+l,"letter",2,`Name a kit with the letter “${l}” in it`,auto(KITS.filter(k=>k.name.toUpperCase().includes(l))),"kit");
+for(const l of "AEINORST") addBig("ihas"+l,"letter",2,`Name an item with the letter “${l}” in it`,auto(ITEMS.filter(i=>i.name.toUpperCase().includes(l))),"item");
+for(const l of "RSTO") addBig("kno"+l,"letter",3,`Name a kit WITHOUT the letter “${l}”`,auto(KITS.filter(k=>!k.name.toUpperCase().includes(l))),"kit");
+/* rule from the player: every prompt needs at least 10 accepted answers */
+for(let i=QUESTIONS.length-1;i>=0;i--)if(QUESTIONS[i].ans.size<10)QUESTIONS.splice(i,1);
+
+/* ===== UI ===== */
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const SECONDS=25, RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let timed=store.get("bk_timed",true), sound=store.get("bk_sound",true), G=null, seen=new Set(store.get("bk_seen",[]));
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+/* sound */
+let ac;function tone(f,t=.12,delay=0,type="sine",slide){if(!sound)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume();const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+delay;o.type=type;o.frequency.setValueAtTime(f,s);if(slide)o.frequency.exponentialRampToValueAtTime(slide,s+t);g.gain.setValueAtTime(.09,s);g.gain.exponentialRampToValueAtTime(.001,s+t);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+t)}catch(e){}}
+function chime(p){const n={10:1,30:2,60:3,85:4,100:6}[p]||0;for(let i=0;i<n;i++)tone([523,659,784,988,1175,1568][i],.18,i*.08,"triangle")}
+function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id))}
+function countTo(el,from,to,ms,fmt=v=>v){const t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/ms),e=1-Math.pow(1-k,3);el.textContent=fmt(Math.round(from+(to-from)*e));if(k<1)requestAnimationFrame(f)})(t0);setTimeout(()=>el.textContent=fmt(to),ms+80)}
+const metres=v=>v.toLocaleString("en-US")+" m";
+const setBg=score=>document.querySelector("#bg i").style.opacity=Math.min(1,score/450);
+function menu(){$("timeBtn").textContent=timed?"⏱ 25s timer: ON":"⏱ Timer: OFF";$("soundBtn").textContent=sound?"🔊 Sound: ON":"🔇 Sound: OFF";const b=store.get("bk_best",0);$("bestline").textContent=(b?"Deepest dig: "+b+" pts · ":"")+QUESTIONS.length+" prompts · "+ALL.length+" answers"}
+$("legend").innerHTML=PTS.map(p=>`<div style="color:${TIERS[p][2]}"><strong>${p}</strong>${TIERS[p][0]}<em>${TIERS[p][1]}</em></div>`).join("");
+$("timeBtn").onclick=()=>{timed=!timed;store.set("bk_timed",timed);menu()};
+$("soundBtn").onclick=()=>{sound=!sound;store.set("bk_sound",sound);menu();tone(660)};
+/* ----- round ----- */
+function start(){
+ if(seen.size>QUESTIONS.length*.7)seen=new Set();
+ G={qs:pickRound(seen),i:0,score:0,res:[],used:new Set(),busy:true,left:SECONDS,wiki:1,id:Math.random()};
+ G.qs.forEach(q=>seen.add(q.id));store.set("bk_seen",[...seen]);
+ $("score").textContent="0";$("depth").textContent="0 m";setBg(0);
+ $("pips").innerHTML="<i></i>".repeat(7);resetDive();show("play");$("answer").value="";$("answer").focus({preventScroll:true});ask(true);
+}
+async function ask(first){
+ const g=G,q=g.qs[g.i],t=$("qtext");
+ if(!first){t.classList.add("out");await sleep(220);if(g!==G)return}
+ t.classList.remove("out");t.classList.add("pre");t.textContent=q.text;$("qnum").textContent=`PROMPT ${g.i+1} / 7`;void t.offsetWidth;t.classList.remove("pre");
+ [...$("pips").children].forEach((s,i)=>s.classList.toggle("cur",i===g.i));resetDive();
+ $("answer").value="";say("");g.left=SECONDS;paintTime();g.busy=false;g.last=performance.now();
+}
+function paintTime(){const bar=$("timer").firstElementChild;if(!timed){bar.style.transform="scaleX(1)";$("secs").textContent="NO TIMER";$("timer").classList.remove("low");return}bar.style.transform=`scaleX(${Math.max(0,G.left/SECONDS)})`;$("secs").textContent=Math.ceil(Math.max(0,G.left))+"s";$("timer").classList.toggle("low",G.left<=7)}
+setInterval(()=>{if(!G||G.busy||!timed||document.hidden||!$("play").classList.contains("on")){if(G)G.last=performance.now();return}
+ const n=performance.now();G.left-=(n-G.last)/1000;G.last=n;paintTime();
+ if(G.left<=0){const r=judge(G.qs[G.i],$("answer").value);if(r.ok&&!G.used.has(r.entry.name))accept(r);else miss("Time's up")}},100);
+function say(html,cls=""){const m=$("msg");m.className=cls;m.innerHTML=html}
+function reject(text,typed){
+ const a=$("answer");a.classList.remove("bad");void a.offsetWidth;a.classList.add("bad");tone(180,.22,0,"square",110);if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){}
+ say(esc(text)+(typed?` <a id="wk" target="_blank" rel="noopener" href="https://robloxbedwars.fandom.com/wiki/Special:Search?query=${encodeURIComponent(typed)}">Check the wiki ↗</a>`:""),"bad");
+ const w=$("wk");if(w)w.addEventListener("click",()=>{if(!G.wiki)return;const g=G,i=g.i;setTimeout(()=>{if(g!==G||g.i!==i||g.busy||$("claim"))return;const b=document.createElement("button");b.id="claim";b.type="button";b.textContent="Wiki confirms it: +30";b.onclick=()=>{if(g.busy||g.used.has(typed))return;g.wiki=0;accept({entry:{name:typed},pts:30,self:true})};$("msg").appendChild(b)},300)});
+}
+$("form").addEventListener("submit",e=>{
+ e.preventDefault();if(!G||G.busy)return;const raw=$("answer").value.trim().slice(0,40),q=G.qs[G.i];
+ const r=judge(q,raw);
+ if(r.ok){if(G.used.has(r.entry.name))return reject(`You already used ${r.entry.name} this game. Try another.`);return accept(r)}
+ if(r.reason==="empty")return reject("Type an answer first.");
+ if(r.reason==="ambiguous")return reject("Be more specific: "+r.options.slice(0,3).join(" or ")+"?");
+ if(r.reason==="wrongcat")return reject(`${r.entry.name} is in BedWars, but it doesn't fit this prompt.`,r.entry.name);
+ reject("Not recognized. Try again.",raw.length>2?raw:"");
+});
+$("go").addEventListener("pointerdown",e=>e.preventDefault()); /* keeps the phone keyboard open */
+$("pass").addEventListener("pointerdown",e=>e.preventDefault());
+$("pass").onclick=()=>{if(G&&!G.busy)miss("Passed")};
+/* ----- the dive ----- */
+const PXPP=7, BS=35; /* pixels per point, block size (= 5 points) */
+let D={d:0,pts:0,surf:0,dig:0,yc:0,base:0,mode:"idle",parts:[],skip:false,lastRow:-1};
+/* bed-defence layers: [top, bottom, colour, light, dark, kind] */
+const LAYERS=[[0,10,"#f4f4f4","#ffffff","#c9ced8","wool"],[10,30,"#b9844b","#d39f62","#855a2e","wood"],[30,60,"#9a9fa8","#b9bec7","#6a6f79","brick"],[60,85,"#3a2358","#5a3a83","#1f1233","obsidian"],[85,100,"#2fc46a","#7df0a5","#13803f","emerald"]];
+const layerAt=p=>LAYERS.find(l=>p>=l[0]&&p<l[1]);
+const size=()=>({w:$("play").clientWidth,h:$("play").clientHeight});
+function idleSpot(){const {h}=size(),top=$("msgrow").offsetTop+$("msgrow").offsetHeight,room=h-top;return top+Math.max(70,Math.min(room*.42,150))}
+function blockTile(g,x,y,l){
+ g.fillStyle=l[2];g.fillRect(x,y,BS,BS);g.fillStyle=l[3];g.fillRect(x,y,BS,4);g.fillRect(x,y,4,BS);g.fillStyle=l[4];g.fillRect(x,y+BS-4,BS,4);g.fillRect(x+BS-4,y,4,BS);
+ if(l[5]==="wool"){g.fillStyle=l[4];for(const [a,b] of [[9,10],[21,8],[14,21],[25,23]])g.fillRect(x+a,y+b,4,3)}
+ else if(l[5]==="wood"){g.fillStyle=l[4];g.fillRect(x+4,y+12,27,2);g.fillRect(x+4,y+23,27,2);g.fillRect(x+19,y+4,2,8);g.fillRect(x+11,y+25,2,6)}
+ else if(l[5]==="brick"){g.fillStyle=l[4];g.fillRect(x+4,y+16,27,3);g.fillRect(x+16,y+4,3,12);g.fillRect(x+8,y+19,3,12);g.fillRect(x+25,y+19,3,12)}
+ else if(l[5]==="obsidian"){g.fillStyle="#7b52b0";g.fillRect(x+9,y+9,6,3);g.fillRect(x+21,y+20,5,5);g.fillStyle=l[4];g.fillRect(x+18,y+8,9,6);g.fillRect(x+8,y+21,7,6)}
+ else{g.fillStyle=l[3];g.beginPath();g.moveTo(x+17,y+7);g.lineTo(x+27,y+17);g.lineTo(x+17,y+28);g.lineTo(x+8,y+17);g.fill()}
+}
+function guy(g,x,feet,swing){
+ const R=(a,b,w,h,c)=>{g.fillStyle="#0a0d18";g.fillRect(x+a-2,feet+b-2,w+4,h+4);g.fillStyle=c;g.fillRect(x+a,feet+b,w,h)};
+ R(-9,-13,8,13,"#2d4a8a");R(1,-13,8,13,"#2d4a8a");R(-11,-32,22,19,"#e8364f");R(-10,-50,20,18,"#ffd2a6");R(-10,-50,20,6,"#e8364f");R(-17,-31,6,15,"#ffd2a6");
+ g.fillStyle="#141a2e";g.fillRect(x-5,feet-41,3,4);g.fillRect(x+3,feet-41,3,4);
+ g.save();g.translate(x+14,feet-28);g.rotate(swing);R(-2,-3,6,13,"#ffd2a6");R(4,-14,4,24,"#8a5a2b");R(-4,-18,20,6,"#59e0e6");g.restore();
+}
+function paint(t=performance.now()){
+ const cv=$("world"),{w,h}=size(),r=Math.min(2,devicePixelRatio||1);if(!w||!h)return;
+ if(cv.width!==Math.round(w*r)||cv.height!==Math.round(h*r)){cv.width=Math.round(w*r);cv.height=Math.round(h*r)}
+ const g=cv.getContext("2d");g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);
+ const surf=D.surf,d=D.d,cols=9,tw=cols*BS,x0=Math.round((w-tw)/2),cx=w/2,digging=D.mode==="dig";
+ /* island top: grass, with a bed beside the digger */
+ const grass=["#63c844","#63c844","#84e262","#3f8f2a","grass"];
+ /* tower of defence layers */
+ for(let row=0;row<100/5;row++){const y=surf+row*BS;if(y>h||y+BS<0)continue;const l=layerAt(row*5);
+  for(let c=0;c<cols;c++){const hole=c>=3&&c<=5&&d*PXPP>=(row+1)*BS-1;const x=x0+c*BS;
+   if(hole){g.fillStyle="#0006";g.fillRect(x,y,BS,BS)}else blockTile(g,x,y,l)}}
+ const end=surf+100*PXPP;if(end<h){g.fillStyle="#07040fdd";g.fillRect(x0,end,tw,BS*2)}
+ if(surf>-12&&surf<h){for(let c=0;c<cols;c++){if(d>0&&c>=3&&c<=5)continue;g.fillStyle="#63c844";g.fillRect(x0+c*BS,surf,BS,9);g.fillStyle="#84e262";g.fillRect(x0+c*BS,surf,BS,3);g.fillStyle="#3f8f2a";g.fillRect(x0+c*BS,surf+9,BS,3)}
+  const bx=x0+14;g.fillStyle="#0a0d18";g.fillRect(bx-2,surf-22,66,22);g.fillStyle="#e8364f";g.fillRect(bx,surf-20,62,14);g.fillStyle="#fff";g.fillRect(bx,surf-20,18,14);g.fillStyle="#8a5a2b";g.fillRect(bx,surf-6,62,6)}
+ /* tier markers */
+ if(D.mode!=="idle"){g.textAlign="right";g.textBaseline="middle";
+  for(const p of PTS){const y=surf+p*PXPP;if(y<118||y>h)continue;const lit=d>=p-.5,col=TIERS[p][2],a=`${TIERS[p][0]} ${p}`,b=metres((D.base+p)*10);
+   g.globalAlpha=lit?1:.6;g.fillStyle=col;g.fillRect(x0-6,y-2,tw+12,3);
+   g.font="900 12px system-ui,sans-serif";const bw=Math.max(g.measureText(a).width,58)+14;g.fillStyle="#141a2e";g.fillRect(w-bw-4,y-32,bw,30);
+   g.fillStyle=col;g.fillText(a,w-11,y-23);g.fillStyle="#dfe6fa";g.font="800 10px system-ui,sans-serif";g.fillText(b,w-11,y-10);g.globalAlpha=1}}
+ /* digger */
+ const feet=surf+d*PXPP,bob=D.mode==="idle"&&!RM?Math.round(Math.sin(t/350)*2):0;
+ guy(g,D.mode==="idle"?cx+38:cx,feet+bob,digging?Math.sin(t/55)*1.1-.2:-.3);
+ /* debris */
+ for(const p of D.parts){p.vy+=.35;p.x+=p.vx;p.y+=p.vy;p.life--;const y=p.y+(surf-D.yc);g.fillStyle=p.c;g.fillRect(p.x,y,p.s,p.s)}
+ D.parts=D.parts.filter(p=>p.life>0);
+}
+function smash(row){const l=layerAt(row*5);if(!l||RM)return;const cx=size().w/2;for(let i=0;i<14;i++)D.parts.push({x:cx-52+Math.random()*104,y:D.yc+4,vx:(Math.random()-.5)*7,vy:-Math.random()*5-1,s:4+Math.random()*5,c:l[2+i%3],life:34})}
+/* one light loop keeps the scene alive while the play screen is open */
+(function loop(t){if($("play").classList.contains("on"))paint(t);requestAnimationFrame(loop)})(0);
+function resetDive(){
+ $("play").classList.remove("diving");$("catch").className="";$("chip").style.opacity=0;$("chip").style.removeProperty("--c");
+ Object.assign(D,{d:0,parts:[],mode:"idle",lastRow:-1,surf:idleSpot()});paint();
+}
+const tween=(ms,fn)=>new Promise(res=>{const t0=performance.now();let done=false;const end=()=>{if(done)return;done=true;fn(1);res()};(function f(t){if(done)return;const k=D.skip?1:Math.min(1,Math.max(0,(t-t0)/ms));if(k>=1)return end();fn(k);requestAnimationFrame(f)})(t0);setTimeout(end,ms+200)});
+const ease=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+async function dive(name,pts,g){
+ const {w,h}=size(),chip=$("chip"),input=$("answer").getBoundingClientRect(),box=$("play").getBoundingClientRect(),from=D.surf;
+ D.skip=false;D.base=g.score;chip.textContent=name;chip.style.opacity=1;
+ const x=(w-chip.offsetWidth)/2,y0=input.top-box.top+4;
+ D.yc=Math.round(h*.4);const cy=D.yc-106;
+ $("play").classList.add("diving");D.mode="drop";
+ const move=(px,py,rot=0)=>chip.style.transform=`translate(${px}px,${py}px) rotate(${rot}deg)`;
+ /* 1: the answer flies out of the input box to the digger */
+ await tween(RM?1:520,k=>{const e=ease(k);move((input.left-box.left)*(1-e)+x*e,y0+(cy-y0)*e,Math.sin(k*Math.PI)*-4);D.surf=from+(D.yc-from)*e});
+ /* 2: dig down; the camera follows */
+ D.mode="dig";
+ await tween(RM?200:1500+pts*16,k=>{const d=pts*ease(k);D.d=d;D.surf=D.yc-d*PXPP;
+  const row=Math.floor(d/5+.02)-1;while(D.lastRow<row){D.lastRow++;smash(D.lastRow);tone(150+(D.lastRow%4)*35,.07,0,"square",80)}
+  move(x,cy+Math.sin(d*1.3)*2);
+  $("depth").textContent=metres(Math.round((g.score+d)*10));setBg(g.score+d)});
+ D.mode="done";
+}
+function showCatch(color,tier,freq,pts,line){
+ const g=G,c=$("catch");c.style.setProperty("--c",color);
+ c.innerHTML=`<div class="t">${tier}</div><div class="f">${freq}</div><div class="p">${pts?"+0":"0"}</div><div class="d">${line}</div><button type="button" class="big" id="next">${g.i<6?"DIG ON":"SEE YOUR DIG"}</button>`;
+ c.className="on";if(pts)countTo(c.querySelector(".p"),0,pts,600,v=>"+"+v);
+ const pip=$("pips").children[g.i];pip.style.setProperty("--c",color);pip.classList.remove("cur");pip.classList.add("done");
+ $("next").onclick=()=>{if(g!==G||!$("catch").classList.contains("on"))return;$("catch").className="";if(g.i<6)$("answer").focus({preventScroll:true});next()};
+ setTimeout(()=>{if(g===G&&$("next"))$("next").focus({preventScroll:true})},450);
+}
+async function accept(r){
+ const g=G,q=g.qs[g.i];g.busy=true;g.used.add(r.entry.name);
+ const [tier,freq,col]=TIERS[r.pts],name=r.entry.name,old=g.score;
+ $("answer").blur();tone(620,.4,0,"sine",160);
+ await sleep(vv&&vv.height<screen.height*.65?420:RM?0:100);if(g!==G)return; /* give the phone keyboard time to close */
+ await dive(name,r.pts,g);if(g!==G)return;
+ g.score+=r.pts;g.res.push({q,name,pts:r.pts,self:r.self});
+ $("chip").style.setProperty("--c",col);
+ countTo($("score"),old,g.score,600);$("depth").textContent=metres(g.score*10);setBg(g.score);chime(r.pts);
+ showCatch(col,tier,freq,r.pts,(r.self?"Counted from the wiki ⚑ · ":r.corrected?"Spelling accepted · ":"")+`You dug ${metres(r.pts*10)}`);
+}
+async function miss(why){
+ const g=G,q=g.qs[g.i];g.busy=true;$("answer").blur();$("answer").value="";
+ g.res.push({q,name:null,pts:0});tone(240,.3,0,"sine",120);
+ $("play").classList.add("diving");
+ showCatch("#8ea0b8",why,"No answer",0,"No blocks broken");
+}
+$("ocean").addEventListener("pointerdown",()=>{D.skip=true});
+function next(){G.i++;if(G.i<7)ask();else finish()}
+const verdict=s=>s>=450?100:s>=351?85:s>=251?60:s>=151?30:10;
+function finish(){
+ $("answer").blur();const g=G,got=g.res.filter(r=>r.name),best=got.slice().sort((a,b)=>b.pts-a.pts)[0],v=verdict(g.score);
+ const prev=store.get("bk_best",0);if(g.score>prev)store.set("bk_best",g.score);
+ let h=`<div class="hero"><small>TOTAL POINTS</small><b id="total">0</b><div class="v" style="color:${TIERS[v][2]}">${TIERS[v][0]} dig</div><small>${metres(g.score*10)} deep · ${got.length} of 7 accepted${g.score>prev&&prev?" · New best!":""}</small></div>`;
+ if(best)h+=`<div class="best"><small>HIGHEST-SCORING ANSWER</small>${esc(best.name)} · +${best.pts}</div>`;
+ g.res.forEach((r,i)=>{const c=r.name?TIERS[r.pts][2]:"#64748b";
+  const groups=PTS.slice().reverse().map(p=>{const n=[...r.q.ans].filter(x=>x[1]===p).map(x=>x[0].name);return n.length?`<p><b style="color:${TIERS[p][2]}">${p}</b>${n.map(esc).join(", ")}</p>`:""}).join("");
+  const top=Math.max(...r.q.ans.values()),deep=[...r.q.ans].filter(x=>x[1]===top).map(x=>x[0].name),mineFirst=deep.slice().sort((a,b)=>(b===r.name)-(a===r.name)),cut=mineFirst.slice(0,12);
+  const oik=`<div class="oik" style="--o:${TIERS[top][2]}"><small>${top===100?"One in a Krillion answers":"Deepest answers ("+top+" pts)"}</small>${cut.map(n=>`<span${n===r.name?' class="mine"':""}>${esc(n)}</span>`).join("")}${deep.length>12?`<span>+${deep.length-12} more below</span>`:""}</div>`;
+  h+=`<div class="row" style="--c:${c};animation-delay:${.1+i*.07}s"><div class="q">${i+1}. ${esc(r.q.text)}</div><div class="l"><span>${r.name?esc(r.name):"—"}</span><span>${r.name?"+":""}${r.pts}</span></div><div class="t">${r.name?TIERS[r.pts][0]+" · "+TIERS[r.pts][1]+(r.self?" · wiki ⚑":""):"No answer"}</div>${oik}<details><summary>See all ${r.q.ans.size} answers</summary>${groups}</details></div>`});
+ $("endscroll").innerHTML=h;$("endscroll").scrollTop=0;$("share").textContent="Copy result";show("end");countTo($("total"),0,g.score,1300);chime(v);
+}
+$("share").onclick=()=>{const t=`Krillion BedWars: ${G.score} pts (${G.score*10} m)\n`+G.res.map(r=>({0:"⬛",10:"⬜",30:"🟩",60:"🟦",85:"🟪",100:"🟨"}[r.pts])).join("");
+ const ok=()=>$("share").textContent="Copied!",no=()=>$("share").textContent=G.score+" pts";try{navigator.clipboard.writeText(t).then(ok,no)}catch(e){no()}};
+$("startBtn").onclick=start;$("again").onclick=start;$("home").onclick=()=>{G=null;setBg(0);menu();show("start")};
+/* keep everything above the phone keyboard */
+const vv=window.visualViewport;
+function fit(){const a=$("app");a.style.height=(vv?vv.height:innerHeight)+"px";a.style.top=(vv?vv.offsetTop:0)+"px";if(G&&!G.busy&&$("play").classList.contains("on"))D.surf=idleSpot()}
+if(vv){vv.addEventListener("resize",fit);vv.addEventListener("scroll",fit)}addEventListener("resize",fit);fit();
+/* blocky clouds and floating islands */
+{const cloud=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})" fill="#fff" opacity=".75"><path d="M0 16h90v16H0zM16 0h46v16H16z"/></g>`,
+ isle=(x,y,s,c)=>`<g transform="translate(${x} ${y}) scale(${s})" opacity=".85"><path d="M0 0h80v10H0z" fill="#63c844"/><path d="M6 10h68v12H6z" fill="#9a6a3e"/><path d="M18 22h44v10H18zM30 32h20v10H30z" fill="#7a5230"/><path d="M14-14h30v14H14z" fill="${c}"/><path d="M14-14h9v7h-9z" fill="#fff"/></g>`;
+ $("bg").insertAdjacentHTML("beforeend",`<svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${cloud(20,120,.8)}${cloud(280,60,1)}${cloud(230,420,.7)}${isle(-20,330,1,"#e8364f")}${isle(330,250,.9,"#3d7bff")}${isle(320,640,1.1,"#ffd23f")}${isle(-10,690,.8,"#63c844")}</svg>`)}
+menu();
+</script>
+</body>
+</html>
